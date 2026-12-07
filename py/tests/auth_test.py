@@ -1,5 +1,6 @@
 import os
 import unittest
+from unittest import skipIf
 
 from azure.core.credentials import TokenCredential
 from azure.identity import ManagedIdentityCredential, SharedTokenCacheCredential, AzureCliCredential, \
@@ -8,7 +9,6 @@ from azure.identity import ManagedIdentityCredential, SharedTokenCacheCredential
 from davidkhala.azure import default_scopes
 from davidkhala.azure.auth import default, actually, DefaultCredentialType, CliCredential
 from davidkhala.azure.ci import credentials
-from davidkhala.azure.subscription import Subscription
 
 
 class CredentialsCase(unittest.TestCase):
@@ -48,8 +48,8 @@ class CredentialsCase(unittest.TestCase):
         auth = credentials()
         # validate
         auth.get_token(*default_scopes)
+    @skipIf(os.environ.get("CI"), "No CliCredential in CI environment")
     def test_cli(self):
-        if os.environ.get("CI") == 'true': self.skipTest("No CliCredential in CI environment")
         r = CliCredential.current()
         print(r)
 
