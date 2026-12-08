@@ -50,8 +50,7 @@ class CliCredential:
         elif is_linux():
             command = '/usr/bin/az'
         elif is_mac():
-            # TODO
-            ...
+            command = '/opt/homebrew/bin/az'
 
         r = subprocess.run([command, 'account', 'show'], capture_output=True, text=True)
         data = r.stdout.strip()

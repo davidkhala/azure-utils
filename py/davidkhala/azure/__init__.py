@@ -1,21 +1,6 @@
-from typing import Any, Protocol, runtime_checkable
+from typing import Any
 
 from azure.core.credentials import AccessToken, TokenCredential as AzTokenCredential
-
-
-@runtime_checkable
-class TokenProvider(Protocol):
-    """Duck typing for e.g. azure.identity credentials."""
-
-    def get_token(
-            self,
-            *scopes: str,
-            claims: str | None = None,
-            tenant_id: str | None = None,
-            enable_cae: bool = False,
-            **kwargs: Any,
-    ) -> AccessToken: ...
-
 
 default_scopes = [
     'https://management.azure.com/.default'  # for Azure Resource Manager
@@ -23,7 +8,7 @@ default_scopes = [
 
 
 class TokenCredential(AzTokenCredential):
-    def __init__(self, credential: TokenProvider):
+    def __init__(self, credential: AzTokenCredential):
         self.credential = credential
 
     def get_token(
