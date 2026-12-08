@@ -1,12 +1,12 @@
 [project]
 name = "davidkhala.azure"
-version = "0.1.1"
+version = "0.1.2"
 description = "Lightweight Azure utilities providing simplified interface"
 authors = [{ name = "David Liu", email = "david-khala@hotmail.com" }]
 requires-python = ">=3.12"
 readme = "README.md"
 dependencies = [
-    "azure-core",
+    "azure-core",# "azure-core" includes "requests"
     "davidkhala-utils",
 ]
 [project.urls]
@@ -14,7 +14,6 @@ Source = "https://github.com/davidkhala/azure-utils/tree/main/py"
 
 [project.optional-dependencies]
 core = ["azure-identity"]
-http_request = ["requests"]
 log = [
     "azure-identity",
     "azure-monitor-ingestion",
