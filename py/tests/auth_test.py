@@ -12,8 +12,8 @@ from davidkhala.azure.ci import credentials
 
 
 class CredentialsCase(unittest.TestCase):
+    @skipIf(os.environ.get("CI"), "No DefaultAzureCredential in CI environment")
     def test_default(self):
-        if os.environ.get("CI") == 'true': self.skipTest("No DefaultAzureCredential in CI environment")
         d = default()
 
         for i, credential in enumerate(d.credentials):

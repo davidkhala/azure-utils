@@ -4,8 +4,9 @@ from typing import Iterable
 
 from azure.core.exceptions import ResourceNotFoundError, ResourceExistsError, HttpResponseError
 from azure.mgmt.monitor import MonitorManagementClient
-from azure.mgmt.monitor.models import AzureMonitorWorkspaceResource, ProvisioningState
-from azure.mgmt.monitor.operations import AzureMonitorWorkspacesOperations
+from azure.mgmt.monitorworkspaces import MonitorWorkspacesMgmtClient
+from azure.mgmt.monitorworkspaces.models import AzureMonitorWorkspaceResource, ResourceProvisioningState
+from azure.mgmt.monitorworkspaces.operations import AzureMonitorWorkspacesOperations
 
 from davidkhala.azure import TokenCredential
 from davidkhala.azure.monitor import AbstractResource
@@ -14,6 +15,7 @@ from davidkhala.azure.monitor import AbstractResource
 class Management:
     def __init__(self, credential: TokenCredential, subscription_id: str):
         self.client = MonitorManagementClient(credential, subscription_id)
+        self.workspaces_client = MonitorWorkspacesMgmtClient(credential, subscription_id)
 
     @property
     def dce(self):
@@ -25,7 +27,7 @@ class Management:
 
     @property
     def workspace(self):
-        return Workspace(self.client.azure_monitor_workspaces)
+        return Workspace(self.workspaces_client.azure_monitor_workspaces)
 
 
 class Workspace:
@@ -37,15 +39,17 @@ class Workspace:
     class Resource(AbstractResource):
         data_collection_rule: str
         data_collection_endpoint: str
-        state: ProvisioningState | str  # one of ["Creating", "Succeeded", "Deleting","Failed", and "Canceled"]
+        state: ResourceProvisioningState | str  # one of ["Creating", "Succeeded", "Deleting","Failed", and "Canceled"]
 
         def from_resource(self, resource: AzureMonitorWorkspaceResource):
             super().from_resource(resource)
-            assert resource.default_ingestion_settings is not None, f"{resource} missing .default_ingestion_settings"
-            self.data_collection_rule = resource.default_ingestion_settings.data_collection_rule_resource_id
-            self.data_collection_endpoint = resource.default_ingestion_settings.data_collection_endpoint_resource_id
-            self.state = resource.provisioning_state
-            self.immutable_id = resource.account_id
+            assert resource.properties is not None, f"{resource} missing .properties"
+            settings = resource.properties.default_ingestion_settings
+            assert settings is not None, f"{resource} missing .properties.default_ingestion_settings"
+            self.data_collection_rule = settings.data_collection_rule_resource_id
+            self.data_collection_endpoint = settings.data_collection_endpoint_resource_id
+            self.state = resource.properties.provisioning_state
+            self.immutable_id = resource.properties.account_id
             return self
 
         def default_dcr(self, client: MonitorManagementClient):
@@ -70,18 +74,15 @@ class Workspace:
     def create(self, resource_group_name: str, name: str, location="East Asia") -> Resource:
         r = self.get(resource_group_name, name)
         if r:
-            if r.state == ProvisioningState.SUCCEEDED:
+            if r.state == ResourceProvisioningState.SUCCEEDED:
                 return r
             else:
-                while r is not None:
-                    assert r.state == ProvisioningState.DELETING, f"expected {ProvisioningState.DELETING}, but got {r.state}"
-                    sleep(1)
-                    r = self.get(resource_group_name, name)
+                self.wait_until_gone(resource_group_name, name)
 
         while True:
 
             try:
-                r = self.azure_monitor_workspaces.create(
+                r = self.azure_monitor_workspaces.create_or_update(
                     resource_group_name, name,
                     AzureMonitorWorkspaceResource(location=location)
                 )
@@ -101,7 +102,7 @@ class Workspace:
                     raise
 
         wrapped = Workspace.Resource(*[None] * 8).from_resource(r)
-        assert wrapped.state == ProvisioningState.SUCCEEDED
+        assert wrapped.state == ResourceProvisioningState.SUCCEEDED
         return wrapped
 
     def get(self, resource_group_name: str, name: str) -> Resource | None:
@@ -117,7 +118,8 @@ class Workspace:
     def wait_until_gone(self, resource_group_name: str, name: str):
         r = self.get(resource_group_name, name)
         while r is not None:
-            assert r.state == ProvisioningState.DELETING, f"expected {ProvisioningState.DELETING}, but got {r.state}"
+            assert r.state == "Deleting", f"expected Deleting, but got {r.state}"
+            sleep(1)
             r = self.get(resource_group_name, name)
 
     def delete(self, resource_group_name: str, name: str):

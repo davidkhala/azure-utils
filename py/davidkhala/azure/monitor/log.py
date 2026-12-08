@@ -42,7 +42,7 @@ class AnalyticsWorkspace:
         :param resource_group_name:
         :param force: Deletes the workspace without the recovery option (kept for 14 days).
         """
-        promise = self.client.workspaces.begin_delete(resource_group_name, name, force)
+        promise = self.client.workspaces.begin_delete(resource_group_name, name, force=force)
         promise.result()
 
     def get(self, resource_group_name, name) -> Resource:

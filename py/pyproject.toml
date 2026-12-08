@@ -3,7 +3,7 @@ name = "davidkhala.azure"
 version = "0.1.0"
 description = "Lightweight Azure utilities providing simplified interface"
 authors = [{ name = "David Liu", email = "david-khala@hotmail.com" }]
-requires-python = ">=3.11"
+requires-python = ">=3.12"
 readme = "README.md"
 dependencies = [
     "azure-core",
@@ -18,10 +18,11 @@ http_request = ["requests"]
 log = [
     "azure-identity",
     "azure-monitor-ingestion",
-    "azure-mgmt-monitor>=7.0.0b3",
-    "azure-mgmt-loganalytics>=13.0.0b4",
+    "azure-mgmt-monitor",
+    "azure-mgmt-monitorworkspaces",
+    "azure-mgmt-loganalytics",
 ]
-tenant = ["azure-identity", "azure-mgmt-resource"]
+tenant = ["azure-identity", "azure-mgmt-resource-subscriptions"]
 ai = [
     "azure-identity",
     "azure-ai-agents",
